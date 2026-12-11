@@ -977,12 +977,17 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %^^A+
 % \begin{function}[updated=2019-03-05]{style/font}
 %   \begin{fdusyntax}[emph={[1]font}]
-%     font = (*<garamond|libertinus|lm|palatino|(times)|times*|none>*)
+%     font = (*<(auto)|garamond|libertinus|lm|palatino|times|times*|none>*)
 %   \end{fdusyntax}
 %^^A-
 %   设置西文字体（包括数学字体）。具体配置见表~\ref{tab:font}。
+%   默认 \opt{auto} 为本科使用 XITS，研究生使用系统 Times New Roman；
+%   未安装该字体时警告并退回 XITS。其他字体仍沿用 \opt{times} 配置。
 % \end{function}
 %^^A!   Set fonts (including math fonts). The details can be found in table~\ref{tab:font}.
+%^^A!   Default \opt{auto} uses XITS for bachelor theses and Times New Roman
+%^^A!   for graduate theses when installed, otherwise warns and falls back to XITS.
+%^^A!   Other fonts follow the \opt{times} configuration.
 %^^A! \end{function}
 %^^A!
 %
@@ -1238,6 +1243,20 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %^^A!   the final document.
 %^^A! \end{function}
 %^^A!
+%
+% \begin{function}{style/toc-link-color}
+%   \begin{fdusyntax}[emph={[1]toc-link-color}]
+%     toc-link-color = (*<black|inherit>*)
+%   \end{fdusyntax}
+%   目录、插图目录及表格目录的链接颜色；研究生默认黑色，本科默认继承全局设置。
+% \end{function}
+%^^A! \begin{function}{style/toc-link-color}
+%^^A!   \begin{fdusyntax}[emph={[1]toc-link-color}]
+%^^A!     toc-link-color = (*<black|inherit>*)
+%^^A!   \end{fdusyntax}
+%^^A!   Link color in contents and lists of figures and tables. Graduate theses
+%^^A!   default to black; bachelor theses inherit the global setting.
+%^^A! \end{function}
 %
 % \begin{function}[added=2017-08-13,updated=2021-12-27]{style/hyperlink-color}
 %   \begin{fdusyntax}[emph={[1]hyperlink-color}]
@@ -3234,7 +3253,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 \keys_define:nn { fdu / style }
   {
     font .choices:nn =
-      { garamond, libertinus, lm, palatino, times, times*, none }
+      { auto, garamond, libertinus, lm, palatino, times, times*, none }
       { \tl_gset_eq:NN \g_@@_fontset_tl \l_keys_choice_tl },
     font .value_required:n = true,
   }
@@ -3517,6 +3536,24 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
       }
     \@@_setmathfont:nn { XITSMath-Regular.otf }
       { BoldFont = XITSMath-Bold.otf }
+  }
+%    \end{macrocode}
+% \end{macro}
+%
+% \begin{macro}{\@@_load_font_auto:}
+% 研究生正文优先使用 Times New Roman，本科保持原有西文字体。
+%    \begin{macrocode}
+\msg_new:nnn { fduthesis } { times-unavailable }
+  { Times~ New~ Roman~ not~ found;~ using~ XITS~ instead. }
+\cs_new_protected:Npn \@@_load_font_auto:
+  {
+    \@@_load_font_times:
+    \tl_if_eq:NnF \g_@@_thesis_type_tl { bachelor }
+      {
+        \IfFontExistsTF { Times~ New~ Roman }
+          { \@@_setmainfont:nn { Times~ New~ Roman } { } }
+          { \@@_warning:n { times-unavailable } }
+      }
   }
 %    \end{macrocode}
 % \end{macro}
@@ -5421,16 +5458,25 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 % \end{macro}
 %
 % \begin{macro}[int]{\@starttoc}
-% 修改 \tn{@starttoc} 的定义以调整英文模板中的目录行距。
+% 修改 \tn{@starttoc}，使目录链接颜色局部生效，并调整英文模板的目录行距。
 %    \begin{macrocode}
-%<*class-en>
+\tl_new:N \l_@@_toc_link_color_tl
+\keys_define:nn { fdu / style }
+  {
+    toc-link-color .choices:nn = { black, inherit }
+      { \tl_set_eq:NN \l_@@_toc_link_color_tl \l_keys_choice_tl },
+  }
+\tl_if_eq:NnTF \g_@@_thesis_type_tl { bachelor }
+  { \keys_set:nn { fdu / style } { toc-link-color = inherit } }
+  { \keys_set:nn { fdu / style } { toc-link-color = black } }
 \@@_patch_cmd:Nnn \@starttoc
   { \begingroup }
   {
     \begingroup
-      \@@_line_spread:N \c_@@_line_spread_fp
+      \tl_if_eq:NnT \l_@@_toc_link_color_tl { black }
+        { \hypersetup { linkcolor = black, linkbordercolor = black } }
+%<class-en>      \@@_line_spread:N \c_@@_line_spread_fp
   }
-%</class-en>
 %    \end{macrocode}
 % \end{macro}
 %
@@ -6136,7 +6182,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %    \begin{macrocode}
 \keys_set:nn { fdu }
   {
-    style   / font            = times,
+    style   / font            = auto,
 %<class>    style   / cjk-font        = fandol,
     style   / font-size       = -4,
 %<class>    style   / fullwidth-stop  = false,
