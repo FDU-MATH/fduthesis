@@ -7,8 +7,16 @@
 ## 依据
 - [研究生院 2026.06 修订版](https://gs.fudan.edu.cn/6b/9f/c2806a27551/page.htm)（2026-06-15，含正式 Word 样本及 GB/T 7714-2025 链接）。
 - [图书馆论文提交要求](https://library.fudan.edu.cn/e7/ae/c42789a518062/page.htm)。
-- 数学科学学院[2025 研究生写作讲座](https://math.fudan.edu.cn/8f/bc/c30383a757692/page.htm)与[2026 讲座](https://math.fudan.edu.cn/36/38/c30286a800312/page.htm)；公开页面未发现可下载的独立研究生 TeX 新版。
+- 数学科学学院[2025 研究生写作讲座](https://math.fudan.edu.cn/8f/bc/c30383a757692/page.htm)与[2026 讲座](https://math.fudan.edu.cn/36/38/c30286a800312/page.htm)。另在[研究生教育 → 下载专区 → 学位](https://math.fudan.edu.cn/30396/list.htm) 找到学院正式发布的 2026-07-08 测试包。
 - 本科另据[数院 2026 毕业论文模板](https://math.fudan.edu.cn/2b/0d/c30360a666381/page.htm)；其 ZIP 内为杨闻浩 2024-03 的 ctexrep 模板，不与博士硕士规范混用，不在本分支改本科版。
+
+## 数院研究生 TeX 测试版（2026-07-08）
+
+- [原始 RAR 下载](https://math.fudan.edu.cn/_upload/article/files/7d/ea/379bbd284236a1bfaf806f7ff1a8/51d97fff-dcda-4901-8af2-aca0d3bb2df2.rar)，SHA-256 `a67f36d641f29dab550d9efab477de9f7ae3a3934075bf1e05504deef0d501b4`。
+- 压缩包内含两个重复的源码目录，三个 .dtx 的文件哈希完全一致。与上游 2024-05-06 提交相比，主要差异是缺少 2024 年的全局/局部变量赋值修复；因此不应以该旧源码覆盖新上游。
+- 附带的更新说明明确将 2026 改动集中在 docs/setup.tex（198 行），包括封面分类号、摘要、目录颜色、英文字体、参考文献。其封面定义写死学校代码和编译日，并覆盖原有密级逻辑。应保留上游相关配置能力。
+- 现有 2023 年 TeX-kit 补丁主要是本科 2019 版封面和按年份切换模板的编辑接口，不能当作研究生 2026 版。
+- 优先逐项确认已有适配，再将符合规范且独立可复用的改动迁入 fork；不直接复制个人论文内容或学位信息。
 
 ## 第一轮差异核验
 
