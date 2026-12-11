@@ -3079,6 +3079,11 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
     \g_@@_to_ctexbook_clist
   }
   { ctexbook }
+% 英文研究生正文与中文使用相同的固定 20 磅行距。
+%<*class-en>
+\tl_if_eq:NnF \g_@@_thesis_type_tl { bachelor }
+  { \PassOptionsToClass { linespread = \c_@@_line_spread_fp } { ctexbook } }
+%</class-en>
 %    \end{macrocode}
 %
 % 传入各宏包选项。
@@ -3164,6 +3169,9 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
     hmargin    = 3.18 cm,
     headheight = 15 pt
   }
+% 本科独立模板采用左右 2.54 cm、上下 3.175 cm 的页边距。
+\tl_if_eq:NnT \g_@@_thesis_type_tl { bachelor }
+  { \geometry { hmargin = 2.54 cm, vmargin = 3.175 cm } }
 %    \end{macrocode}
 %
 % 草稿模式下显示页面边框及页眉、页脚线。
@@ -6294,10 +6302,14 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %   1.2 \times k \times \qty{12}{bp} = \qty{20}{pt}.
 % \end{equation*}
 % 式中，1.2 是基本行距与文字大小之比，\qty{12}{bp} 是小四号字的大小，
-% \qty{20}{pt} 是行距固定值。
+% \qty{20}{pt} 是旧版行距固定值；研究生规范中的 Word 20 磅对应 \qty{20}{bp}。
 %    \begin{macrocode}
 \fp_const:Nn \c_@@_line_spread_fp
-  { \dim_ratio:nn { 20 pt } { 12 bp } / 1.2 }
+  {
+    \str_if_eq:VnTF \g_@@_thesis_type_tl { bachelor }
+      { \dim_ratio:nn { 20 pt } { 12 bp } / 1.2 }
+      { \dim_ratio:nn { 20 bp } { 12 bp } / 1.2 }
+  }
 %    \end{macrocode}
 % \end{variable}
 %
