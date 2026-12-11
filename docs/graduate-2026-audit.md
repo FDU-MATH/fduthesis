@@ -31,3 +31,14 @@
 |打印|可选双面|核验正文右页起及封面、书脊、装订说明|
 
 这是一张验收清单，不表示以上项目已经全部实现或通过院系审核。
+
+## GB/T 7714-2025 实现验证（开发分支）
+
+`bib-backend` 仍支持 `bibtex` 和 `biblatex`；`bib-style=numerical/author-year` 分别映射至明确版本：
+
+- BibTeX：`gbt7714-2025-numeric.bst` / `gbt7714-2025-authoryear.bst`，需安装提供 2025 样式的 gbt7714。
+- BibLaTeX：`gb7714-2025` / `gb7714-2025ay`，需要相应样式和兼容 Biber。
+
+测试夹具 `test/bibliography-2025.tex` 与 `test/bibliography-2025.bib` 使用虚构论文及书籍，测试中英文条目、连续引用、行内引用及页码引用。先运行 `l3build unpack`，在临时目录使用生成的类和夹具。以包装入口选择组合，例如 `\def\BibliographyBackend{biblatex}\def\BibliographyStyle{numerical}\input{bibliography-2025.tex}`，按 XeLaTeX → BibTeX 或 Biber → XeLaTeX × 2 编译。
+
+macOS TeX Live 2026：BibTeX 两种样式和 BibLaTeX 顺序编码制已完成实际编译，无未定义引用；BibLaTeX 著者—出版年制虽已识别正确样式，但 Biber 2.22 的 macOS 二进制缺失中文拼音排序数据（[上游 issue #514](https://github.com/plk/biber/issues/514)，开发版已修复，正式 2.23 待发布核验）。保持中文排序，不以变更 locale 掩盖此问题。Windows、Linux 和 LuaLaTeX 校验尚待执行。

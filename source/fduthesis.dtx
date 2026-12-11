@@ -3,6 +3,7 @@
 % !TeX encoding = UTF-8
 %
 % Copyright (C) 2017--2024 by Xiangdong Zeng <xdzeng96@gmail.com>
+% Modified by FDU-MATH (graduate 2026 development fork).
 %
 % This work may be distributed and/or modified under the
 % conditions of the LaTeX Project Public License, either
@@ -232,9 +233,9 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %<class|class-en|doc|logo>\NeedsTeXFormat{LaTeX2e}[2020/10/01]
 %<*!(driver|install|ex-logo|cover)>
 %<!readme>\GetIdInfo $Id: fduthesis.dtx 0.9a 2023-05-27 12:00:00Z Xiangdong Zeng <xdzeng96@gmail.com> $
-%<class>  {Thesis template for Fudan University}
+%<class>  {Thesis template for Fudan University (FDU-MATH development fork)}
 %<class>\ProvidesExplClass{\ExplFileName}
-%<class-en>  {Thesis template for Fudan University (English version)}
+%<class-en>  {Thesis template for Fudan University (English, FDU-MATH development fork)}
 %<class-en>\ProvidesExplClass{\ExplFileName-en}
 %<definition>  {Definition file for fduthesis}
 %<definition>\ProvidesExplFile{\ExplFileName.def}
@@ -1332,7 +1333,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %     bib-style = (*<author-year|(numerical)|\meta{其他样式}>*)
 %   \end{fdusyntax}
 %   设置参考文献样式。\opt{author-year} 和 \opt{numerical} 分别对应
-%   国家标准 GB/T 7714--2015 \cite{gb-t-7714-2015} 中的著者—出版年制和
+%   国家标准 GB/T 7714--2025 中的著者—出版年制和
 %   顺序编码制。选择 \meta{其他样式} 时，如果 \kvopt{bib-backend}{bibtex}，
 %   需保证相应的 \file{.bst} 格式文件能被调用；而如果
 %   \kvopt{bib-backend}{biblatex}，则需保证相应的 \file{.bbx} 格式文件
@@ -1343,7 +1344,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %^^A!     bib-style = (*<author-year|(numerical)|\meta{other style}>*)
 %^^A!   \end{fdusyntax}
 %^^A!   Set the style of bibliography. \opt{author-year} and
-%^^A!   \opt{numerical} will follow the standard GB/T 7714--2015.
+%^^A!   \opt{numerical} will follow the standard GB/T 7714--2025.
 %^^A!   By setting \kvopt{bib-style}{\meta{other style}}, you can use
 %^^A!   other bibliography style (\file{.bst} file for
 %^^A!   \kvopt{bib-backend}{bibtex} and \file{.bbx} file for
@@ -5674,8 +5675,12 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
         \tl_if_empty:NTF \l_@@_bib_style_tl
           {
             \RequirePackage [ sort & compress ] { gbt7714 }
-            \exp_args:No \bibliographystyle
-              { gbt7714- \l_@@_bib_gb_style_tl }
+            \exp_args:Ne \bibliographystyle
+              {
+                gbt7714-2025-
+                \str_if_eq:VnTF \l_@@_bib_gb_style_tl { numerical }
+                  { numeric } { authoryear }
+              }
           }
           {
             \RequirePackage [ sort & compress ] { natbib }
@@ -5771,7 +5776,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
         \tl_if_empty:NTF \l_@@_bib_style_tl
           {
             \str_if_eq:VnTF \l_@@_bib_gb_style_tl { numerical }
-              { gb7714-2015 } { gb7714-2015ay }
+              { gb7714-2025 } { gb7714-2025ay }
           }
           { \l_@@_bib_style_tl }
       }

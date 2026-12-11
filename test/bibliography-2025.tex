@@ -1,0 +1,17 @@
+% Independent smoke fixture for both GB/T 7714-2025 bibliography backends.
+% Override \BibliographyBackend and \BibliographyStyle before input.
+\providecommand\BibliographyBackend{bibtex}
+\providecommand\BibliographyStyle{numerical}
+\documentclass[type=master]{fduthesis}
+\edef\BibliographySetup{%
+  \noexpand\fdusetup{style={
+    font=times,cjk-font=fandol,auto-make-cover=false,
+    bib-backend=\BibliographyBackend,bib-style=\BibliographyStyle,
+    bib-resource={bibliography-2025.bib}}}}
+\BibliographySetup
+\begin{document}
+引用 \cite{alpha,beta,gamma}；
+行内引用 \parencite{alpha}；
+页码 \cite[4]{beta}。
+\printbibliography
+\end{document}
