@@ -5475,19 +5475,64 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 \NewDocumentEnvironment { abstract* } { }
   { \@@_abstract_en_begin: } { \@@_abstract_en_end:   }
 %</class>
+\NewDocumentEnvironment { abstract-zh } { }
+  { \@@_abstract_begin: } { \@@_abstract_end: }
+\NewDocumentEnvironment { abstract-en } { }
+  { \@@_abstract_en_begin: } { \@@_abstract_en_end: }
 %    \end{macrocode}
 % \end{environment}
 % \end{environment}
 %
 % \begin{macro}{\@@_abstract_begin:,\@@_abstract_en_begin:}
-% 摘要页标题。
+% 本科保留原摘要标题。研究生按 2026.06 规范附件三显示论文题目，
+% 摘要标签与正文同行；目录和 PDF 书签仍使用摘要名称。
 %    \begin{macrocode}
-%<*class>
+\cs_new_protected:Npn \@@_graduate_abstract_heading:nnn #1#2#3
+  {
+    \par \clearpage
+    \thispagestyle { plain }
+    \phantomsection
+    \addcontentsline { toc } { chapter } {#1}
+    \@@_chapter_header:n {#1}
+    \normalfont \linespread { 1 }
+    \fontsize { 12 bp } { 20 bp } \selectfont
+    \vspace* { 10 bp }
+    \group_begin:
+      \centering #3
+      \@@_fixed_width_center_box:nn { 0.9 \textwidth } {#2} \par
+    \group_end:
+    \vspace { 30 bp }
+  }
+\cs_new_protected:Npn \@@_abstract_label:n #1
+  {
+    \peek_remove_spaces:n
+      {
+        \peek_meaning_remove:NTF \par
+          { \@@_abstract_label:n {#1} }
+          { \noindent #1 \ignorespaces }
+      }
+  }
 \cs_new_protected:Npn \@@_abstract_begin:
-  { \@@_chapter:V \c_@@_name_abstract_tl    }
-%</class>
+  {
+    \tl_if_eq:NnTF \g_@@_thesis_type_tl { bachelor }
+      { \@@_chapter:V \c_@@_name_abstract_tl }
+      {
+        \@@_graduate_abstract_heading:nnn { \c_@@_name_abstract_tl }
+          { \l_@@_info_title_tl } { \zihao { -2 } \bfseries }
+        \@@_abstract_label:n { { \sffamily 摘要： } }
+      }
+  }
 \cs_new_protected:Npn \@@_abstract_en_begin:
-  { \@@_chapter:V \c_@@_name_abstract_en_tl }
+  {
+    \tl_if_eq:NnTF \g_@@_thesis_type_tl { bachelor }
+      { \@@_chapter:V \c_@@_name_abstract_en_tl }
+      {
+        \cleardoublepage
+        \@@_graduate_abstract_heading:nnn { \c_@@_name_abstract_en_tl }
+          { \l_@@_info_title_en_tl } { \zihao { 4 } \bfseries }
+        \@@_abstract_label:n { { \bfseries Abstract: } ~ }
+      }
+  }
 %    \end{macrocode}
 % \end{macro}
 %
@@ -5495,22 +5540,23 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 % \changes{v0.8}{2021/12/22}{没有指定 CLC/JEL 分类号时不再显示。}
 %
 % \begin{macro}{\@@_abstract_end:}
-% 摘要正文完成后，输出关键词列表和 CLC/JEL 分类号。
+% 摘要正文完成后，输出关键词；本科保留分类号。
 %    \begin{macrocode}
-%<*class>
 \cs_new_protected:Npn \@@_abstract_end:
   {
     \@@_keywords:nNn
       { \sffamily \c_@@_name_keywords_tl \c_@@_fwid_colon_tl }
       \l_@@_info_keywords_clist { \c_@@_fwid_semicolon_tl }
-    \tl_if_empty:NF \l_@@_info_clc_tl
+    \tl_if_eq:NnT \g_@@_thesis_type_tl { bachelor }
       {
-        \@@_clc_jel:nn
-          { \sffamily \c_@@_name_clc_tl \c_@@_fwid_colon_tl }
-          { \l_@@_info_clc_tl }
+        \tl_if_empty:NF \l_@@_info_clc_tl
+          {
+            \@@_clc_jel:nn
+              { \sffamily \c_@@_name_clc_tl \c_@@_fwid_colon_tl }
+              { \l_@@_info_clc_tl }
+          }
       }
   }
-%</class>
 %    \end{macrocode}
 % \end{macro}
 %
@@ -5522,19 +5568,22 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
     \@@_keywords:nNn
       { \bfseries \c_@@_name_keywords_en_tl \@@_quad: }
       \l_@@_info_keywords_en_clist { ; ~ }
-    \tl_if_empty:NTF \l_@@_info_jel_tl
+    \tl_if_eq:NnT \g_@@_thesis_type_tl { bachelor }
       {
-        \tl_if_empty:NF \l_@@_info_clc_tl
+        \tl_if_empty:NTF \l_@@_info_jel_tl
+          {
+            \tl_if_empty:NF \l_@@_info_clc_tl
+              {
+                \@@_clc_jel:nn
+                  { \bfseries \c_@@_name_clc_en_tl \@@_quad: }
+                  { \l_@@_info_clc_tl }
+              }
+          }
           {
             \@@_clc_jel:nn
-              { \bfseries \c_@@_name_clc_en_tl \@@_quad: }
-              { \l_@@_info_clc_tl }
+              { \bfseries \c_@@_name_jel_en_tl \@@_quad: }
+              { \l_@@_info_jel_tl }
           }
-      }
-      {
-        \@@_clc_jel:nn
-          { \bfseries \c_@@_name_jel_en_tl \@@_quad: }
-          { \l_@@_info_jel_tl }
       }
   }
 %    \end{macrocode}

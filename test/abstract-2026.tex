@@ -1,0 +1,23 @@
+\providecommand\ThesisType{master}
+\providecommand\ThesisClass{fduthesis}
+\edef\ThesisDocumentClass{\noexpand\documentclass[type=\ThesisType]{\ThesisClass}}
+\ThesisDocumentClass
+\fdusetup{
+  style={font=times,auto-make-cover=false},
+  info={title={中文示例},title*={English example},clc={O211},
+        keywords={概率,数学,示例},keywords*={probability,mathematics,example}}
+}
+\begin{document}
+\frontmatter
+\tableofcontents
+\begin{abstract-zh}
+
+这是中文摘要示例。
+\end{abstract-zh}
+\begin{abstract-en}
+
+This is an English abstract example.
+\end{abstract-en}
+\mainmatter
+\chapter{Example}Body.
+\end{document}
