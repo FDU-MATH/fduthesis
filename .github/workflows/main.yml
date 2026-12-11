@@ -4,7 +4,7 @@ on: [push, workflow_dispatch]
 
 env:
   CTAN_URL: https://mirrors.rit.edu/CTAN
-  TL_PACKAGES: xetex luatex fandol fontspec biber biblatex biblatex-gb7714-2015 bibtex bigfoot caption chinese-jfm ctex fancyhdr footmisc gbt7714 kantlipsum l3build latexmk libertinus-fonts lm-math lualatex-math luatex85 natbib amsthm thmtools etoolbox physics preview psnfss siunitx standalone symbol tex-gyre tex-gyre-math unicode-math xits xstring zhlipsum
+  TL_PACKAGES: xetex luatex fandol fontspec biber biblatex biblatex-gb7714-2015 bibtex bigfoot caption chinese-jfm ctex fancyhdr footmisc gbt7714 kantlipsum l3build latexmk libertinus-fonts lm-math lualatex-math luatex85 natbib amscls thmtools etoolbox physics preview psnfss siunitx standalone symbol tex-gyre tex-gyre-math unicode-math xits xstring zhlipsum
   TESTS: |
     latexmk -halt-on-error -time -pdfxe  -jobname=test-xetex          test.tex
     latexmk -halt-on-error -time -pdflua -jobname=test-luatex         test.tex
@@ -27,8 +27,8 @@ jobs:
         ${{ env.SET_PATH }}
         wget ${{ env.CTAN_URL }}/systems/texlive/tlnet/install-tl-unx.tar.gz
         tar -xzf install-tl-unx.tar.gz
-        cd install-tl-20* && ./install-tl --profile ../.github/workflows/texlive.profile
-        tlmgr install ${{ env.TL_PACKAGES }}
+        cd install-tl-20* && ./install-tl --repository=${{ env.CTAN_URL }}/systems/texlive/tlnet/ --profile ../.github/workflows/texlive.profile
+        tlmgr --repository=${{ env.CTAN_URL }}/systems/texlive/tlnet/ install ${{ env.TL_PACKAGES }}
         tlmgr update --self --all --no-auto-install --repository=${{ env.CTAN_URL }}/systems/texlive/tlnet/
     - name: Test GB/T 7714-2025 bibliography
       run: |
@@ -68,8 +68,8 @@ jobs:
         ${{ env.SET_PATH }}
         curl -O ${{ env.CTAN_URL }}/systems/texlive/tlnet/install-tl-unx.tar.gz
         tar -xzf install-tl-unx.tar.gz
-        cd install-tl-20* && ./install-tl --profile ../.github/workflows/texlive.profile
-        tlmgr install ${{ env.TL_PACKAGES }}
+        cd install-tl-20* && ./install-tl --repository=${{ env.CTAN_URL }}/systems/texlive/tlnet/ --profile ../.github/workflows/texlive.profile
+        tlmgr --repository=${{ env.CTAN_URL }}/systems/texlive/tlnet/ install ${{ env.TL_PACKAGES }}
         tlmgr update --self --all --no-auto-install --repository=${{ env.CTAN_URL }}/systems/texlive/tlnet/
     - name: Test GB/T 7714-2025 bibliography
       run: |
@@ -110,8 +110,10 @@ jobs:
         Invoke-WebRequest -Uri ${{ env.CTAN_URL }}/systems/texlive/tlnet/install-tl.zip -OutFile install-tl.zip
         Expand-Archive install-tl.zip -DestinationPath .
         Set-Location install-tl-*
-        .\install-tl-windows --no-gui --profile ..\.github\workflows\texlive-win.profile
-        tlmgr install ${{ env.TL_PACKAGES }}
+        .\install-tl-windows --no-gui --repository=${{ env.CTAN_URL }}/systems/texlive/tlnet/ --profile ..\.github\workflows\texlive-win.profile
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        tlmgr --repository=${{ env.CTAN_URL }}/systems/texlive/tlnet/ install ${{ env.TL_PACKAGES }}
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         tlmgr update --self --all --no-auto-install --repository=${{ env.CTAN_URL }}/systems/texlive/tlnet/
     - name: Test GB/T 7714-2025 bibliography
       run: |
