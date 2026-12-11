@@ -1,0 +1,31 @@
+% Independent synthetic test for existing keys and shared counters.
+\providecommand\ThesisClass{fduthesis}
+\edef\ThesisDocumentClass{\noexpand\documentclass[type=master]{\ThesisClass}}
+\ThesisDocumentClass
+\fdusetup{style={font=times,auto-make-cover=false}}
+\newtheorem[sibling=theorem,note-font=\upshape]{proposition}{Proposition}
+\newtheorem[style=break]{claim}{Claim}
+\newtheorem[style=margin]{marginclaim}{Margin}
+\newtheorem[style=change]{changed}{Changed}
+\newtheorem[style=marginbreak]{marginbreakclaim}{Margin break}
+\newtheorem[style=changebreak]{changebreakclaim}{Change break}
+\newtheorem*[qed={}]{remark}{Remark}
+\begin{document}
+\chapter{Test}
+\begin{theorem}\label{thm:a}A theorem.\end{theorem}
+\begin{proposition}[A note]\label{prop:a}A proposition.\end{proposition}
+\begin{remark}Unnumbered remark.\end{remark}
+\begin{claim}Break.\end{claim}
+\begin{marginclaim}Margin.\end{marginclaim}
+\begin{changed}Changed.\end{changed}
+\begin{marginbreakclaim}Margin break.\end{marginbreakclaim}
+\begin{changebreakclaim}Change break.\end{changebreakclaim}
+\begin{proof}A proof with a display: \[1+1=2\qedhere\]\end{proof}
+% The original fduthesis permits declarations in the document body.
+\newtheorem{fdulateclaim}[theorem]{Late}
+\begin{fdulateclaim}\label{late:a}A late declaration.\end{fdulateclaim}
+\chapter{Second}
+\begin{theorem}\label{thm:b}A theorem.\end{theorem}
+\begin{proposition}\label{prop:b}A proposition.\end{proposition}
+References: \ref{thm:a}, \ref{prop:a}, \ref{late:a}, \ref{thm:b}, \ref{prop:b}.
+\end{document}

@@ -2213,19 +2213,17 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %^^A! \end{function}
 %^^A!
 %
-% 事实上，表~\ref{tab:theorem} 中预定义的环境正是通过以下方式定义的：
+% 除由 \pkg{amsthm} 提供的证明环境外，表~\ref{tab:theorem} 中预定义的定理环境通过以下方式定义：
 % \begin{latexexample}[deletetexcs={\newtheorem},
 %     morekeywords={\newtheorem,\newtheorem*}]
-%   \newtheorem*{proof}{证明}
 %   \newtheorem{axiom}{公理}
 %   \newtheorem{corollary}{定理}
 %   ...
 % \end{latexexample}
-%^^A! Actually, the pre-defined math environments are just defined
-%^^A! with \cs{new\-the\-o\-rem} and \cs{new\-the\-o\-rem*}:
+%^^A! Apart from the proof environment provided by amsthm, the pre-defined
+%^^A! theorem environments use \cs{new\-the\-o\-rem}:
 %^^A! \begin{latexexample}[deletetexcs={\newtheorem},
 %^^A!     morekeywords={\newtheorem,\newtheorem*}]
-%^^A!   \newtheorem*{proof}{proof}
 %^^A!   \newtheorem{axiom}{axiom}
 %^^A!   \newtheorem{corollary}{corollary}
 %^^A!   ...
@@ -2326,6 +2324,20 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %^^A! \end{function}
 %^^A!
 %
+% \begin{function}{theorem/sibling,theorem/note-font,theorem/separator}
+% 共享计数器、定理注记字体和标题结束标点。可在声明定理时使用，
+% 如 |\newtheorem[sibling=theorem,note-font=\upshape]{lemmaX}{引理}|。
+% 与 LaTeX 标准的 |\newtheorem{lemmaX}[theorem]{引理}| 等价。
+% \cs{fdusetup} 中的 |theorem={header-font=...,body-font=...,counter=...}|
+% 可配置其后新增的定理环境；预定义环境在文档类加载时定义。
+% \end{function}
+%^^A! \begin{function}{theorem/sibling,theorem/note-font,theorem/separator}
+%^^A! Shared numbering, note font and head punctuation. Use these when
+%^^A! declaring custom theorem environments. Settings in |\fdusetup|
+%^^A! apply to subsequently declared environments; predefined environments
+%^^A! are declared when the class loads.
+%^^A! \end{function}
+%
 % \subsubsection{豹尾}
 %^^A! \subsubsection{Back matter}
 %^^A!
@@ -2407,7 +2419,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %       \item \pkg{geometry}，用于调整页面尺寸。
 %       \item \pkg{fancyhdr}，处理页眉页脚。
 %       \item \pkg{footmisc}，处理脚注。
-%       \item \pkg{ntheorem}，提供增强版的定理类环境。
+%       \item \pkg{amsthm}、\pkg{thmtools}，提供定理类环境及共享编号。
 %       \item \pkg{graphicx}，提供图形插入的接口。
 %       \item \pkg{longtable}，长表格（允许跨页）支持。
 %       \item \pkg{caption}，用于设置题注。
@@ -2438,7 +2450,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %^^A!       \item \pkg{geometry}
 %^^A!       \item \pkg{fancyhdr}
 %^^A!       \item \pkg{footmisc}
-%^^A!       \item \pkg{ntheorem}
+%^^A!       \item \pkg{amsthm}, \pkg{thmtools}
 %^^A!       \item \pkg{graphicx}
 %^^A!       \item \pkg{longtable}
 %^^A!       \item \pkg{caption}
@@ -3092,7 +3104,6 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
   {
     { no-math           } { fontspec },
     { perpage           } { footmisc },
-    { amsmath, thmmarks } { ntheorem }
   }
   { \PassOptionsToPackage #1 }
 %    \end{macrocode}
@@ -3116,11 +3127,34 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
     geometry,
     fancyhdr,
     footmisc,
-    ntheorem,
+    amsthm,
+    thmtools,
+    etoolbox,
     graphicx,
     longtable,
     caption,
     xcolor
+  }
+%    \end{macrocode}
+%
+% thmtools 在段落结束前建立超链接锚点；先结束已有段落，避免锚点单独占行。
+%    \begin{macrocode}
+\pretocmd { \thmt@generic@preheadhook }
+  { \ifhmode \unskip \unskip \par \fi }
+  { } { \ClassWarning { fduthesis } { Unable~to~patch~theorem~anchor~spacing } }
+% 新版 LaTeX 内核已支持共享计数器别名，避免 thmtools 重复创建。
+\cs_if_exist:NT \newcounteralias
+  {
+    \cs_new_eq:NN \@@_thm_original_autorefsetup: \thmt@autorefsetup
+    \cs_set_protected:Npn \thmt@autorefsetup
+      {
+        \cs_set_eq:NN \@@_thm_original_sibling: \thmt@sibling
+        \cs_set_eq:NN \@@_thm_original_counteralias: \@counteralias
+        \cs_set_eq:NN \@counteralias \use_none:nn
+        \@@_thm_original_autorefsetup:
+        \cs_set_eq:NN \@counteralias \@@_thm_original_counteralias:
+        \cs_set_eq:NN \thmt@sibling \@@_thm_original_sibling:
+      }
   }
 %    \end{macrocode}
 %
@@ -3282,7 +3316,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %   \@@_set_cjk_font_kai:n}
 % 将 bold、italic 和 bold italic 统一按照 roman 设置。
 %    \begin{macrocode}
-\tl_const:Nn \@@_cjk_font_options:
+\cs_new:Npn \@@_cjk_font_options:
  { UprightFont = *, ItalicFont = *, AutoFakeBold = true }
 \cs_new_protected:Npx \@@_setCJKmainfont:n   #1
   { \@@_setCJKmainfont:nn   {#1} { \@@_cjk_font_options: } }
@@ -4266,168 +4300,99 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %    \end{macrocode}
 % \end{macro}
 %
-% \begin{macro}{\@@_thm_ntheorem_style:n,\@@_thm_ntheorem_new:w}
-% 拷贝 \pkg{ntheorem} 命令。
+% 定理标题字体、注记字体、标点与共享计数器均由同一键值接口设置。
 %    \begin{macrocode}
-\cs_new_eq:NN \@@_thm_ntheorem_style:n \theoremstyle
-\cs_new_eq:NN \@@_thm_ntheorem_new:w   \newtheorem
-%    \end{macrocode}
-% \end{macro}
-%
-% \changes{v0.7}{2017/12/12}{原 \cs{fdunewtheorem} 命令更名为
-%   \cs{new\-the\-orem}。}
-%
-% \begin{macro}{\newtheorem}
-% \changes{v0.9}{2023/02/08}{改用 \cs{DeclareDocumentCommand} 定义。}
-% 定义新的定理环境。
-%    \begin{macrocode}
-\DeclareDocumentCommand \newtheorem { s o m m }
+\tl_new:N \l_@@_thm_sibling_tl
+\tl_new:N \l_@@_thm_note_font_tl
+\tl_new:N \l_@@_thm_separator_tl
+\tl_new:N \l_@@_thm_headformat_tl
+\tl_new:N \l_@@_thm_postheadspace_tl
+\keys_define:nn { fdu / theorem }
   {
+    sibling   .tl_set:N = \l_@@_thm_sibling_tl,
+    note-font .tl_set:N = \l_@@_thm_note_font_tl,
+    separator .tl_set:N = \l_@@_thm_separator_tl
+  }
+% 保留原模板允许在正文中声明定理的接口；底层命令在导言区结束时会被禁用。
+\cs_new_eq:NN \@@_thm_declare:w \declaretheorem
+\cs_new_eq:NN \@@_thm_style:w \declaretheoremstyle
+\cs_new_protected:Npn \@@_thm_declare_style:nn #1#2
+  { \@@_thm_style:w [#1] {#2} }
+\cs_new_protected:Npn \@@_thm_apply_style:n #1
+  {
+    \str_case:VnF \l_@@_thm_style_tl
+      {
+        { plain      } { \tl_set:Nn \l_@@_thm_headformat_tl { \NAME\ \NUMBER\NOTE } }
+        { break      } { \tl_set:Nn \l_@@_thm_headformat_tl { \NAME\ \NUMBER\NOTE } }
+        { change     } { \tl_set:Nn \l_@@_thm_headformat_tl { \NUMBER\ \NAME\NOTE } }
+        { changebreak}{ \tl_set:Nn \l_@@_thm_headformat_tl { \NUMBER\ \NAME\NOTE } }
+        { margin     } { \tl_set:Nn \l_@@_thm_headformat_tl { \llap{\NUMBER\quad}\NAME\NOTE } }
+        { marginbreak}{ \tl_set:Nn \l_@@_thm_headformat_tl { \llap{\NUMBER\quad}\NAME\NOTE } }
+      }
+      { \@@_error:nx { unknown-theorem-style } { \l_@@_thm_style_tl } }
+    \clist_if_in:NVTF \c_@@_thm_style_break_clist \l_@@_thm_style_tl
+      { \tl_set:Nn \l_@@_thm_postheadspace_tl { \newline } }
+      { \tl_set:Nn \l_@@_thm_postheadspace_tl { 6pt } }
+    \exp_args:Ne \@@_thm_declare_style:nn
+      {
+        headindent = {0pt}, spaceabove = {8pt}, spacebelow = {8pt},
+        postheadspace = { \exp_not:V \l_@@_thm_postheadspace_tl },
+        headformat = { \exp_not:V \l_@@_thm_headformat_tl },
+        headfont = { \exp_not:V \l_@@_thm_header_font_tl },
+        bodyfont = { \exp_not:V \l_@@_thm_body_font_tl },
+        notefont = { \exp_not:V \l_@@_thm_note_font_tl },
+        headpunct = { \exp_not:V \l_@@_thm_separator_tl }
+        \tl_if_blank:VF \l_@@_thm_qed_tl
+          { , qed = { \exp_not:V \l_@@_thm_qed_tl } }
+      }
+      { fdu-#1 }
+  }
 %    \end{macrocode}
-% 默认情况下，由 \cs{newtheorem*} 创建的定理其证毕符号为 \cs{QED}，
-% 而由 \cs{new\-the\-orem} 创建的则不带证毕符号。符号 \cs{QED} 由
-% \pkg{unicode-math} 宏包提供。
+%
+% 保留 fduthesis 的可选键值参数，同时兼容 LaTeX 的共享编号与计数器参数。
 %    \begin{macrocode}
+\DeclareDocumentCommand \newtheorem { s o m o m o }
+  {
     \IfBooleanTF {#1}
       { \tl_set:Nn \l_@@_thm_qed_tl { \ensuremath { \QED } } }
-      { \tl_set:Nn \l_@@_thm_qed_tl { } }
-%    \end{macrocode}
-% 设置默认样式为 \opt{plain}。
-%    \begin{macrocode}
-% TODO: (2017-12-07) Move to interface
+      { \tl_clear:N \l_@@_thm_qed_tl }
     \tl_set:Nn \l_@@_thm_style_tl { plain }
-%    \end{macrocode}
-% 处理可选参数。利用 |fdu/theorem| 键值对设置，并按此修改证毕符号、
-% 定理头字体和定理正文字体。
-%    \begin{macrocode}
+    \tl_clear:N \l_@@_thm_sibling_tl
     \IfValueT {#2} { \keys_set:nn { fdu / theorem } {#2} }
-    \fdu_thm_set_header_font:V \l_@@_thm_header_font_tl
-    \fdu_thm_set_body_font:V   \l_@@_thm_body_font_tl
-    \fdu_thm_set_qed:V         \l_@@_thm_qed_tl
-%    \end{macrocode}
-% \cs{newtheorem} 负责创建编号定理，而 \cs{newtheorem*}
-% 则负责创建无编号定理。以下分这两种情况处理。
-%    \begin{macrocode}
+    \IfValueT {#4} { \tl_set:Nn \l_@@_thm_sibling_tl {#4} }
+    \IfValueT {#6} { \tl_set:Nn \l_@@_thm_counter_tl {#6} }
+    \@@_thm_apply_style:n {#3}
     \IfBooleanTF {#1}
+      { \@@_thm_declare:w [ name = {#5}, numbered = no, style = {fdu-#3} ] {#3} }
       {
-%    \end{macrocode}
-% 带 |*| 的版本原则上只接受 \opt{plain} 和 \opt{break} 两种样式，
-% 其余样式将被转换成这两者其中之一。
-%    \begin{macrocode}
-        \clist_if_in:nVF { plain, break } \l_@@_thm_style_tl
+        \tl_if_blank:VTF \l_@@_thm_sibling_tl
           {
-            \clist_if_in:NVTF
-              \c_@@_thm_style_plain_clist \l_@@_thm_style_tl
-              { \@@_thm_redefine_style:n { plain } }
-              {
-                \clist_if_in:NVTF
-                  \c_@@_thm_style_break_clist \l_@@_thm_style_tl
-                  { \@@_thm_redefine_style:n { break } }
-                  {
-                    \@@_error:nx { unknown-theorem-style }
-                      { \l_@@_thm_style_tl }
-                  }
-              }
+            \exp_args:Ne \@@_thm_declare_numbered:nnn
+              { \exp_not:V \l_@@_thm_counter_tl } {#3} {#5}
           }
-%    \end{macrocode}
-% \pkg{ntheorem} 宏包提供的无编号定理带有 |nonumber| 前缀，
-% 这里将其加上。
-%    \begin{macrocode}
-        \tl_put_left:Nn \l_@@_thm_style_tl { nonumber }
-        \fdu_thm_new_no_number:Vxx \l_@@_thm_style_tl {#3} {#4}
-      }
-      {
-%    \end{macrocode}
-% 不带 |*| 的版本支持不含“|nonumber|”的所有定理样式。
-%    \begin{macrocode}
-        \clist_clear:N \l_@@_tmpa_clist
-        \clist_concat:NNN \l_@@_tmpa_clist
-          \c_@@_thm_style_plain_clist \c_@@_thm_style_break_clist
-        \clist_if_in:NVF \l_@@_tmpa_clist \l_@@_thm_style_tl
           {
-            \@@_error:nx { unknown-theorem-style }
-              { \l_@@_thm_style_tl }
+            \exp_args:Ne \@@_thm_declare_sibling:nnn
+              { \exp_not:V \l_@@_thm_sibling_tl } {#3} {#5}
           }
-        \fdu_thm_new:VVxx \l_@@_thm_style_tl \l_@@_thm_counter_tl
-          {#3} {#4}
       }
   }
-%    \end{macrocode}
-% \end{macro}
-%
-% \begin{macro}{\@@_thm_redefine_style:n}
-% 重定义定理样式，并给出警告。
-%    \begin{macrocode}
-\cs_new:Npn \@@_thm_redefine_style:n #1
+\cs_new_protected:Npn \@@_thm_declare_numbered:nnn #1#2#3
   {
-    \@@_warning:nxx { redefine-theorem-style }
-      {#1} { \l_@@_thm_style_tl }
-    \tl_set:Nn \l_@@_thm_style_tl {#1}
+    \tl_if_blank:nTF {#1}
+      { \@@_thm_declare:w [ name = {#3}, style = {fdu-#2} ] {#2} }
+      {
+        \@@_thm_declare:w [ name = {#3}, numberwithin = {#1}, style = {fdu-#2} ] {#2}
+        \cs_set:cpn { theH#2 } { \use:c { theH#1 } . \arabic {#2} }
+      }
   }
-%    \end{macrocode}
-% \end{macro}
-%
-% 提示信息。
-%    \begin{macrocode}
-\@@_msg_new:nn { redefine-theorem-style }
-  { Theorem~ style~ "#2"~ will~ be~ redefined~ as~ "#1". }
+\cs_new_protected:Npn \@@_thm_declare_sibling:nnn #1#2#3
+  {
+    \@@_thm_declare:w [ name = {#3}, sibling = {#1}, style = {fdu-#2} ] {#2}
+    \cs_set:cpn { theH#2 } { \use:c { theH#1 } }
+  }
 \@@_msg_new:nn { unknown-theorem-style }
   { Theorem~ style~ "#1"~ is~ unknown. }
 %    \end{macrocode}
-%
-% \begin{macro}{\fdu_thm_new:nnnn,\fdu_thm_new:VVxx}
-% 带编号的定理环境。
-% \begin{arguments}
-%   \item 样式
-%   \item 计数器
-%   \item 定理环境名称
-%   \item 定理头文字
-% \end{arguments}
-%    \begin{macrocode}
-\cs_new:Npn \fdu_thm_new:nnnn #1#2#3#4
-  {
-    \@@_thm_ntheorem_style:n {#1}
-    \@@_thm_ntheorem_new:w   {#3} {#4} [#2]
-  }
-\cs_generate_variant:Nn \fdu_thm_new:nnnn { VVxx }
-%    \end{macrocode}
-% \end{macro}
-%
-% \begin{macro}{\fdu_thm_new_no_number:nnn,
-%   \fdu_thm_new_no_number:Vxx}
-% 不带编号的定理环境。
-% \begin{arguments}
-%   \item 样式
-%   \item 定理环境名称
-%   \item 定理头文字
-% \end{arguments}
-%    \begin{macrocode}
-\cs_new:Npn \fdu_thm_new_no_number:nnn #1#2#3
-  {
-    \@@_thm_ntheorem_style:n {#1}
-    \@@_thm_ntheorem_new:w   {#2} {#3}
-  }
-\cs_generate_variant:Nn \fdu_thm_new_no_number:nnn { Vxx }
-%    \end{macrocode}
-% \end{macro}
-%
-% \begin{macro}{\fdu_thm_set_qed:n,
-%   \fdu_thm_set_header_font:n,
-%   \fdu_thm_set_body_font:n,
-%   \fdu_thm_set_qed:V,
-%   \fdu_thm_set_header_font:V,
-%   \fdu_thm_set_body_font:V}
-% 封装 \pkg{ntheorem} 宏包提供的若干命令，分别用以设置证毕符号、
-% 定理头字体和定理正文字体。
-%    \begin{macrocode}
-\cs_new:Npn \fdu_thm_set_qed:n         #1 { \theoremsymbol     {#1} }
-\cs_new:Npn \fdu_thm_set_header_font:n #1 { \theoremheaderfont {#1} }
-\cs_new:Npn \fdu_thm_set_body_font:n   #1 { \theorembodyfont   {#1} }
-\cs_generate_variant:Nn \fdu_thm_set_qed:n         { V }
-\cs_generate_variant:Nn \fdu_thm_set_header_font:n { V }
-\cs_generate_variant:Nn \fdu_thm_set_body_font:n   { V }
-%    \end{macrocode}
-% \end{macro}
 %
 % \subsection{图表绘制；浮动体}
 %
@@ -6160,8 +6125,9 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %    \begin{macrocode}
 \keys_define:nn { fdu }
   {
-    info  .meta:nn = { fdu / info  } {#1},
-    style .meta:nn = { fdu / style } {#1}
+    info    .meta:nn = { fdu / info    } {#1},
+    style   .meta:nn = { fdu / style   } {#1},
+    theorem .meta:nn = { fdu / theorem } {#1}
   }
 %    \end{macrocode}
 % \end{macro}
@@ -6188,6 +6154,8 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %<class-en>    theorem / header-font     = { \bfseries \upshape },
 %<class>    theorem / body-font       = { \fdu@kai },
 %<class-en>    theorem / body-font       = { \itshape },
+    theorem / note-font       = { \mdseries \upshape },
+    theorem / separator       = { . },
     theorem / counter         = { chapter }
   }
 %    \end{macrocode}
@@ -6207,11 +6175,12 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 % \begin{environment}{example}
 % \begin{environment}{lemma}
 % \begin{environment}{theorem}
-% 模板预定义的常用数学环境。
-% 其中的“证明”比较特殊，它不编号，但会添加证毕符号。
+% 模板预定义的常用数学环境。证明采用 \pkg{amsthm} 的无编号环境，
+% 支持 \cs{qedhere}，并保留本地化的标题与证毕符号。
 %    \begin{macrocode}
 %<*class>
-\newtheorem* { proof       } { \c_@@_name_proof_tl      }
+\cs_set:Npn \proofname { \c_@@_name_proof_tl }
+\cs_set:Npn \qedsymbol { \ensuremath { \QED } }
 \newtheorem  { axiom       } { \c_@@_name_axiom_tl      }
 \newtheorem  { corollary   } { \c_@@_name_corollary_tl  }
 \newtheorem  { definition  } { \c_@@_name_definition_tl }
@@ -6220,7 +6189,8 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 \newtheorem  { theorem     } { \c_@@_name_theorem_tl    }
 %</class>
 %<*class-en>
-\newtheorem* { proof       } { \c_@@_name_proof_en_tl      }
+\cs_set:Npn \proofname { \c_@@_name_proof_en_tl }
+\cs_set:Npn \qedsymbol { \ensuremath { \QED } }
 \newtheorem  { axiom       } { \c_@@_name_axiom_en_tl      }
 \newtheorem  { corollary   } { \c_@@_name_corollary_en_tl  }
 \newtheorem  { definition  } { \c_@@_name_definition_en_tl }
@@ -6395,7 +6365,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
     { student_id         } { 学 \qquad 号                  },
     { department         } { 院系                          },
     { major              } { 专业                          },
-    { major_professional } { 专业学位类别（领域）          },
+    { major_professional } { 专业学位类别（领域） { \skip_horizontal:n { -0.5 em } } },
     { author             } { 姓名                          },
     { supervisor         } { 指导教师                      },
     { date               } { 完成日期                      },
@@ -6445,8 +6415,6 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 % \changes{v0.9}{2023/02/05}{处理右括号带来的间距。}
 % 处理右括号带来的间距。
 %    \begin{macrocode}
-\tl_put_right:Nn \c_@@_name_major_professional_tl
-  { { \skip_horizontal:n { -0.5 em } } }
 %</definition>
 %<@@=>
 %    \end{macrocode}
