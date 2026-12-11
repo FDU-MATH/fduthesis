@@ -1117,6 +1117,19 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %^^A!
 %
 %^^A+
+% \begin{function}{style/ascii-punctuation-spacing}
+%   \begin{fdusyntax}
+%     ascii-punctuation-spacing = (*<true|(false)>*)
+%   \end{fdusyntax}
+%   中文模板在 \XeLaTeX{} 下可选启用半角逗号、句号、冒号及分号的一字宽
+%   排版；小数点与 \tn{fduabbr} 标明的缩写保留西文间距。
+%   默认关闭，英文摘要、参考文献仍按原有标点规则处理。
+%^^A! Enable one-CJK-cell spacing for ASCII comma, period, colon and semicolon
+%^^A! in the Chinese class with XeLaTeX. Decimal points and abbreviations
+%^^A! marked with \tn{fduabbr} keep native spacing. Disabled by default;
+%^^A! English abstracts and bibliographies use native punctuation.
+% \end{function}
+%
 % \begin{function}[rEXP,updated=2017-10-14]{style/fullwidth-stop}
 %   \begin{fdusyntax}[emph={[1]fullwidth-stop}]
 %     fullwidth-stop = (*<catcode|mapping|(false)>*)
@@ -3177,6 +3190,551 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
   }
 %    \end{macrocode}
 %
+% 中文正文半角标点间距（仅 XeLaTeX，默认关闭）。
+%    \begin{macrocode}
+\NewDocumentCommand \fduabbr { m }
+  {
+    \group_begin:
+%<class>    \sys_if_engine_xetex:T
+%<class>      {
+%<class>        \tex_XeTeXcharclass:D "2E = \xeCJK_class_num:n { Default } \scan_stop:
+%<class>      }
+    \tex_sfcode:D "2E = 1000 \scan_stop:
+    #1
+    \group_end:
+  }
+%<*class>
+% In CTeX, ``PunctStyle=quanjiao'' applies to full-width CJK punctuation;
+% xeCJK has no corresponding rule for ASCII comma, period, colon, and
+% semicolon.  Keep other ``HalfRight'' characters (notably closing
+% parentheses and citation brackets) at xeCJK's defaults.  For these four
+% ASCII marks, make the natural width of the mark and its following gap
+% exactly one CJK cell (\ccwd). The gap may shrink for justification but
+% does not stretch. Use separate classes so the gap can subtract
+% the actual advance in the current Latin font instead of relying on a fixed
+% em fraction or the stretchable inter-script glue.  A period followed by a
+% digit is a decimal point (including in references and theorem numbers), not
+% sentence punctuation, so it retains xeCJK's ordinary spacing.  A source
+% space sends the xeCJK transition through ``Boundary''; remove it and restore
+% the same cell-width glue.  xeCJK treats math shifts as boundaries
+% without a subsequent class transition; handle that path explicitly and
+% ignore any source spaces before the formula.  Theorem heads are built in a
+% box, where a preceding sentence-final period must not turn into a spurious
+% left indent.
+\sys_if_engine_xetex:T
+  {
+    \bool_new:N \g_@@_ascii_punctuation_spacing_bool
+    \bool_new:N \g_@@_half_right_space_bool
+    \bool_new:N \g_@@_comma_western_left_bool
+    \bool_new:N \g_@@_period_space_bool
+    \bool_new:N \g_@@_theorem_head_bool
+    \bool_new:N \g_@@_theorem_head_end_bool
+    \int_new:N \g_@@_punctuation_char_int
+    \skip_new:N \g_@@_punctuation_gap_skip
+    \dim_new:N \l_@@_punctuation_gap_dim
+    \clist_const:Nn \c_@@_right_punctuation_classes_clist
+      { FduComma, FduColon, FduSemicolon }
+    \clist_const:Nn \c_@@_punctuation_classes_clist
+      { FduComma, FduColon, FduSemicolon, FduPeriod }
+    \bool_gset_false:N \g_@@_ascii_punctuation_spacing_bool
+    % Punctuation state must not survive paragraph boundaries.  The ordinary
+    % paragraph hooks do this at both ends; lists replace \everypar, so clear
+    % it explicitly before \@item inserts the next item's label as well.
+    \cs_new_protected:Npn \@@_clear_punctuation_state:
+      {
+        \bool_gset_false:N \g_@@_half_right_space_bool
+        \bool_gset_false:N \g_@@_comma_western_left_bool
+        \bool_gset_false:N \g_@@_period_space_bool
+        \bool_gset_false:N \g_@@_theorem_head_end_bool
+        \int_gzero:N \g_@@_punctuation_char_int
+      }
+    \AddToHook { para/begin } [ fduthesis/punctuation-state ]
+      { \@@_clear_punctuation_state: }
+    \AddToHook { para/end } [ fduthesis/punctuation-state ]
+      { \@@_clear_punctuation_state: }
+    \pretocmd { \@item }
+      { \@@_clear_punctuation_state: }
+      { }
+      { }
+
+    % Clone the existing transitions before adding any extra glue.  This
+    % keeps these classes identical to HalfRight/Default for all non-spacing
+    % purposes, without applying the extra gap to every HalfRight character.
+    \xeCJK_new_class:n { FduComma }
+    \xeCJK_new_class:n { FduColon }
+    \xeCJK_new_class:n { FduSemicolon }
+    \xeCJK_new_class:n { FduPeriod }
+    \xeCJK_new_class:n { FduDigit }
+    \cs_new_protected:Npn \@@_clone_halfright_class:n #1
+      {
+        \seq_map_inline:Nn \g__xeCJK_base_class_seq
+          {
+            \xeCJK_copy_inter_class_toks:nnnn {#1} {##1} { HalfRight } {##1}
+            \xeCJK_copy_inter_class_toks:nnnn {##1} {#1} {##1} { HalfRight }
+          }
+      }
+    \clist_map_inline:Nn \c_@@_punctuation_classes_clist
+      { \@@_clone_halfright_class:n {#1} }
+    % Digits have their own class to distinguish decimal points from sentence
+    % periods. Preserve Default transitions to all native xeCJK classes so a
+    % digit followed by CJK text (e.g. a Chinese date) still selects the CJK
+    % font and receives xeCJK's ordinary inter-script glue.
+    \seq_map_inline:Nn \g__xeCJK_base_class_seq
+      {
+        \xeCJK_copy_inter_class_toks:nnnn { FduDigit } {#1} { Default } {#1}
+        \xeCJK_copy_inter_class_toks:nnnn {#1} { FduDigit } {#1} { Default }
+      }
+    \clist_map_inline:Nn \c_@@_punctuation_classes_clist
+      {
+        \clist_map_inline:Nn \c_@@_punctuation_classes_clist
+          { \xeCJK_copy_inter_class_toks:nnnn {#1} {##1} { HalfRight } { HalfRight } }
+        \xeCJK_copy_inter_class_toks:nnnn {#1} { Boundary } { HalfRight } { Boundary }
+        \xeCJK_copy_inter_class_toks:nnnn { Boundary } {#1} { Boundary } { HalfRight }
+        \xeCJK_copy_inter_class_toks:nnnn {#1} { FduDigit } { HalfRight } { Default }
+        \xeCJK_copy_inter_class_toks:nnnn { FduDigit } {#1} { Default } { HalfRight }
+      }
+    \xeCJK_copy_inter_class_toks:nnnn { FduDigit } { FduDigit } { Default } { Default }
+    \xeCJK_copy_inter_class_toks:nnnn { FduDigit } { Boundary } { Default } { Boundary }
+    \xeCJK_copy_inter_class_toks:nnnn { Boundary } { FduDigit } { Boundary } { Default }
+    % In xeCJK's native HalfRight-to-Default transition, the period may
+    % contribute inter-script glue even though the next character is a digit.
+    % Decimal numbers must remain contiguous, so explicitly remove that glue.
+    \tl_const:Nx \c_@@_period_digit_tl
+      { \xeCJK_get_inter_class_toks:nn { FduPeriod } { FduDigit } }
+    \xeCJK_inter_class_toks:nnn { FduPeriod } { FduDigit }
+      {
+        \bool_if:NTF \g_@@_ascii_punctuation_spacing_bool
+          {
+            \bool_if:NTF \g_@@_theorem_head_end_bool
+              { \bool_gset_false:N \g_@@_theorem_head_end_bool }
+              { \unskip }
+          }
+          { \tl_use:N \c_@@_period_digit_tl }
+      }
+    \cs_new_protected:Npn \@@_set_punctuation_char_for_class:n #1
+      {
+        \str_case:nn {#1}
+          {
+            { FduComma }     { \int_gset:Nn \g_@@_punctuation_char_int { 44 } }
+            { FduColon }     { \int_gset:Nn \g_@@_punctuation_char_int { 58 } }
+            { FduSemicolon } { \int_gset:Nn \g_@@_punctuation_char_int { 59 } }
+            { FduPeriod }    { \int_gset:Nn \g_@@_punctuation_char_int { 46 } }
+          }
+        % Record the advance while the punctuation's own font is active.
+        % The next character may be inside a different font or size group.
+        \dim_set:Nn \l_@@_punctuation_gap_dim
+          { \ccwd - \fontcharwd \font \g_@@_punctuation_char_int }
+        % Keep the one-cell natural width, but let justification compress
+        % the tail down to the normal inter-script gap in this font. A fixed
+        % eighth/quarter-cell shrink limit can make an otherwise valid math
+        % breakpoint overfull and force TeX to stretch CJK text instead.
+        \skip_gset:Nn \g_@@_punctuation_gap_skip
+          {
+            \l_@@_punctuation_gap_dim
+            minus \dim_max:nn { 0pt }
+              {
+                \l_@@_punctuation_gap_dim
+                - \dim_max:nn { 0pt } { \l__xeCJK_ecglue_skip }
+              }
+          }
+        \dim_compare:nNnT { \l__xeCJK_ecglue_skip }
+          > { \g_@@_punctuation_gap_skip }
+          {
+            \skip_gset_eq:NN \g_@@_punctuation_gap_skip
+              \l__xeCJK_ecglue_skip
+          }
+      }
+    \cs_new_protected:Npn \@@_punctuation_glue:
+      {
+        \bool_if:NT \g_@@_ascii_punctuation_spacing_bool
+          {
+            \bool_if:NTF \g_@@_theorem_head_bool
+              { }
+              {
+                \bool_if:NTF \g_@@_theorem_head_end_bool
+                  { \bool_gset_false:N \g_@@_theorem_head_end_bool }
+                  {
+                    % Leave a break after the mark. TeX discards this
+                    % trailing glue when the punctuation ends a line.
+                    \skip_horizontal:N \g_@@_punctuation_gap_skip
+                  }
+              }
+          }
+      }
+    \cs_new_protected:Npn \@@_punctuation_glue_for_class:n #1
+      {
+        \@@_set_punctuation_char_for_class:n {#1}
+        \@@_punctuation_glue:
+      }
+    % A theorem style puts its original post-head space (6 pt here) at the
+    % end of the boxed heading.  When replacing a source space after a
+    % punctuation mark, leave that style-defined space intact; otherwise
+    % \unskip would remove it along with the source-space glue.
+    \cs_new_protected:Npn \@@_boundary_punctuation_glue:
+      {
+        \bool_if:NT \g_@@_ascii_punctuation_spacing_bool
+          {
+            % Theorem headings suppress this custom glue.  Do not remove an
+            % explicit fixed gap in a note, or punctuation before Latin text
+            % (for example, `中文, A. Author') would run together.
+            \bool_if:NF \g_@@_theorem_head_bool
+              {
+                \bool_if:NTF \g_@@_theorem_head_end_bool
+                  { \@@_punctuation_glue: }
+                  { \unskip \@@_punctuation_glue: }
+              }
+          }
+      }
+    % The HalfRight-to-CJK transition clears its own class-specific hook once
+    % the CJK font has been selected; retarget that cleanup for these classes.
+    \cs_new_protected:Npn \@@_right_punct_to_cjk:n #1
+      {
+        \@@_set_punctuation_char_for_class:n {#1}
+        \@@_punctuation_glue:
+        \xeCJK_class_group_begin:
+        \xeCJK_select_font:
+        \xeCJK_clear_inter_class_toks:nn {#1} { CJK }
+        \xeCJK_clear_Boundary_and_CJK_toks:
+        \xeCJK_fallback_symbol:NN
+        \CJKsymbol
+      }
+    \xeCJK_inter_class_toks:nnn { FduComma } { CJK }
+      { \@@_right_punct_to_cjk:n { FduComma } }
+    \xeCJK_inter_class_toks:nnn { FduColon } { CJK }
+      { \@@_right_punct_to_cjk:n { FduColon } }
+    \xeCJK_inter_class_toks:nnn { FduSemicolon } { CJK }
+      { \@@_right_punct_to_cjk:n { FduSemicolon } }
+    \xeCJK_inter_class_toks:nnn { FduPeriod } { CJK }
+      { \@@_right_punct_to_cjk:n { FduPeriod } }
+
+    \xeCJK_declare_char_class:nn { FduComma } { "2C }
+    \xeCJK_declare_char_class:nn { FduColon } { "3A }
+    \xeCJK_declare_char_class:nn { FduSemicolon } { "3B }
+    \xeCJK_declare_char_class:nn { FduPeriod } { "2E }
+    \xeCJK_declare_char_class:nn { FduDigit } { "30 -> "39 }
+
+    \clist_map_inline:nn
+      { Default, HalfLeft, FduComma, FduColon, FduSemicolon,
+        FduPeriod, FduDigit, NormalSpace, FullLeft }
+      {
+        \xeCJK_pre_inter_class_toks:nnn { FduComma } {#1}
+          { \@@_comma_glue:n {#1} }
+        \xeCJK_pre_inter_class_toks:nnn { FduColon } {#1}
+          { \@@_punctuation_glue_for_class:n { FduColon } }
+        \xeCJK_pre_inter_class_toks:nnn { FduSemicolon } {#1}
+          { \@@_punctuation_glue_for_class:n { FduSemicolon } }
+      }
+    \cs_new_protected:Npn \@@_install_period_punctuation_glue:
+      {
+        \clist_map_inline:nn
+          { Default, HalfLeft, FduComma, FduColon,
+            FduSemicolon, FduPeriod, NormalSpace, FullLeft }
+          {
+            \xeCJK_pre_inter_class_toks:nnn { FduPeriod } {##1}
+              { \@@_punctuation_glue_for_class:n { FduPeriod } }
+          }
+      }
+    \@@_install_period_punctuation_glue:
+    \cs_new_protected:Npn \@@_mark_right_punctuation_boundary:n #1
+      {
+        \bool_if:NT \g_@@_ascii_punctuation_spacing_bool
+          {
+            \bool_gset_true:N \g_@@_half_right_space_bool
+            \@@_set_punctuation_char_for_class:n {#1}
+          }
+      }
+    % A comma between Latin text, digits or inline formulas uses an ordinary
+    % word space. If either neighbour is CJK, retain the one-cell rule.
+    \seq_map_inline:Nn \g__xeCJK_class_seq
+      {
+        \xeCJK_pre_inter_class_toks:nnn {#1} { FduComma }
+          { \@@_set_comma_left:n {#1} }
+      }
+    \cs_new_protected:Npn \@@_set_comma_left:n #1
+      {
+        \bool_gset_false:N \g_@@_comma_western_left_bool
+        \str_case:nn {#1}
+          {
+            { Default }
+              { \bool_gset_true:N \g_@@_comma_western_left_bool }
+            { FduDigit }
+              { \bool_gset_true:N \g_@@_comma_western_left_bool }
+            { HalfRight }
+              { \bool_gset_true:N \g_@@_comma_western_left_bool }
+            { Boundary }
+              {
+                % XeTeX exposes a closing math node. xeCJK can also leave
+                % its own math marker when handling the formula boundary.
+                \__xeCJK_if_last_math:TF
+                  { \bool_gset_true:N \g_@@_comma_western_left_bool }
+                  {
+                    \xeCJK_if_last_node:nT { math }
+                      { \bool_gset_true:N \g_@@_comma_western_left_bool }
+                  }
+              }
+          }
+      }
+    \cs_new_protected:Npn \@@_comma_western_space:
+      {
+        \bool_if:NF \g_@@_theorem_head_end_bool
+          {
+            \skip_horizontal:N \l__xeCJK_ecglue_skip
+          }
+        \bool_gset_false:N \g_@@_theorem_head_end_bool
+      }
+    \cs_new_protected:Npn \@@_comma_glue:n #1
+      {
+        \@@_set_punctuation_char_for_class:n { FduComma }
+        \bool_if:NT \g_@@_ascii_punctuation_spacing_bool
+          {
+            \bool_if:NTF \g_@@_comma_western_left_bool
+              {
+                \clist_if_in:nnTF { Default, FduDigit, HalfLeft, math } {#1}
+                  { \@@_comma_western_space: }
+                  { \@@_punctuation_glue: }
+              }
+              { \@@_punctuation_glue: }
+          }
+      }
+    \cs_new_protected:Npn \@@_boundary_punctuation_glue:n #1
+      {
+        % A closing bracket/quote attaches to the preceding punctuation.
+        % The direct transitions add no tail; also discard any source space
+        % or group-boundary glue on this path, without touching theorem gaps.
+        \clist_if_in:nnTF { HalfRight, FullRight } {#1}
+          {
+            \bool_lazy_or:nnF
+              { \bool_if_p:N \g_@@_theorem_head_bool }
+              { \bool_if_p:N \g_@@_theorem_head_end_bool }
+              { \unskip }
+          }
+          {
+            \bool_lazy_and:nnTF
+              { \bool_if_p:N \g_@@_half_right_space_bool }
+              {
+                \bool_lazy_and_p:nn
+                  { \int_compare_p:nNn \g_@@_punctuation_char_int = { 44 } }
+                  { \bool_if_p:N \g_@@_comma_western_left_bool }
+              }
+              {
+                \clist_if_in:nnTF { Default, FduDigit, HalfLeft } {#1}
+                  {
+                    \bool_if:NF \g_@@_theorem_head_end_bool { \unskip }
+                    \@@_comma_western_space:
+                  }
+                  { \@@_boundary_punctuation_glue: }
+              }
+              { \@@_boundary_punctuation_glue: }
+          }
+      }
+    % Save the cloned transition, then specialize math.  Unlike ordinary
+    % text, an inline formula does not cause a later Boundary-to-<class>
+    % transition where the source space could be replaced.  Looking through
+    % spaces here gives the same fixed gap for ``.$x$'' and ``.   $x$''.
+    \tl_const:Nx \c_@@_comma_boundary_tl
+      { \xeCJK_get_inter_class_toks:nn { FduComma } { Boundary } }
+    \tl_const:Nx \c_@@_colon_boundary_tl
+      { \xeCJK_get_inter_class_toks:nn { FduColon } { Boundary } }
+    \tl_const:Nx \c_@@_semicolon_boundary_tl
+      { \xeCJK_get_inter_class_toks:nn { FduSemicolon } { Boundary } }
+    \cs_new_protected:Npn \@@_right_punctuation_boundary:nn #1#2
+      {
+        \bool_if:NTF \g_@@_ascii_punctuation_spacing_bool
+          {
+            \@@_mark_right_punctuation_boundary:n {#1}
+            \@@_peek_punctuation_math:n { \tl_use:N #2 }
+          }
+          { \tl_use:N #2 }
+      }
+    \cs_new_protected:Npn \@@_peek_punctuation_math:n #1
+      {
+        \xeCJK_peek_catcode_ignore_spaces:NTF \c_math_toggle_token
+          { \@@_punctuation_before_math: }
+          {
+            \bool_lazy_or:nnTF
+              { \token_if_eq_meaning_p:NN \l_peek_token \( }
+              { \token_if_eq_meaning_p:NN \l_peek_token \ensuremath }
+              { \@@_punctuation_before_math: }
+              {#1}
+          }
+      }
+    \cs_new_protected:Npn \@@_punctuation_before_math:
+      {
+        \bool_gset_false:N \g_@@_half_right_space_bool
+        \bool_gset_false:N \g_@@_period_space_bool
+        \bool_lazy_and:nnTF
+          { \int_compare_p:nNn \g_@@_punctuation_char_int = { 44 } }
+          { \bool_if_p:N \g_@@_comma_western_left_bool }
+          { \@@_comma_western_space: }
+          { \@@_punctuation_glue: }
+      }
+    \xeCJK_inter_class_toks:nnn { FduComma } { Boundary }
+      { \@@_right_punctuation_boundary:nn { FduComma } { \c_@@_comma_boundary_tl } }
+    \xeCJK_inter_class_toks:nnn { FduColon } { Boundary }
+      { \@@_right_punctuation_boundary:nn { FduColon } { \c_@@_colon_boundary_tl } }
+    \xeCJK_inter_class_toks:nnn { FduSemicolon } { Boundary }
+      { \@@_right_punctuation_boundary:nn { FduSemicolon } { \c_@@_semicolon_boundary_tl } }
+    \tl_const:Nx \c_@@_period_boundary_tl
+      { \xeCJK_get_inter_class_toks:nn { FduPeriod } { Boundary } }
+    \xeCJK_inter_class_toks:nnn { FduPeriod } { Boundary }
+      {
+        \bool_if:NTF \g_@@_ascii_punctuation_spacing_bool
+          {
+            \bool_gset_true:N \g_@@_period_space_bool
+            \@@_set_punctuation_char_for_class:n { FduPeriod }
+            \@@_peek_punctuation_math:n { \tl_use:N \c_@@_period_boundary_tl }
+          }
+          { \tl_use:N \c_@@_period_boundary_tl }
+      }
+    % A legacy ~ should not survive as a second skip across a reference
+    % boundary. The punctuation rule already supplies the line spacing.
+    \NewCommandCopy \@@_original_nobreakspace \nobreakspace
+    \RenewDocumentCommand \nobreakspace { }
+      {
+        \scan_stop:
+        \bool_lazy_any:nTF
+          {
+            { \bool_if_p:N \g_@@_theorem_head_bool }
+            { \bool_if_p:N \g_@@_theorem_head_end_bool }
+            { ! \bool_if_p:N \g_@@_ascii_punctuation_spacing_bool }
+          }
+          { \@@_original_nobreakspace }
+          {
+            \bool_lazy_or:nnTF
+              { \bool_if_p:N \g_@@_half_right_space_bool }
+              { \bool_if_p:N \g_@@_period_space_bool }
+              { \@@_peek_punctuation_math:n { } }
+              { \@@_original_nobreakspace }
+          }
+      }
+    \xeCJK_pre_inter_class_toks:nnn { Boundary } { CJK }
+      {
+        \bool_lazy_or:nnT
+          { \bool_if_p:N \g_@@_half_right_space_bool }
+          { \bool_if_p:N \g_@@_period_space_bool }
+          {
+            % The ordinary source space is already in the horizontal list.
+            % Remove it (its width depends on \spacefactor, notably after a
+            % full stop), then reproduce the same fixed glue as the direct
+            % HalfRight-to-CJK transition.
+            \@@_boundary_punctuation_glue:
+          }
+        \bool_gset_false:N \g_@@_half_right_space_bool
+        \bool_gset_false:N \g_@@_period_space_bool
+        \bool_gset_false:N \g_@@_theorem_head_end_bool
+      }
+    \clist_map_inline:nn
+      { Default, HalfLeft, HalfRight, FduComma, FduColon, FduSemicolon, FduPeriod,
+        NormalSpace, FullLeft, FullRight }
+      {
+        \xeCJK_pre_inter_class_toks:nnn { Boundary } {#1}
+          {
+            \bool_lazy_or:nnT
+              { \bool_if_p:N \g_@@_half_right_space_bool }
+              { \bool_if_p:N \g_@@_period_space_bool }
+              {
+                \@@_boundary_punctuation_glue:n {#1}
+              }
+            \bool_gset_false:N \g_@@_half_right_space_bool
+            \bool_gset_false:N \g_@@_period_space_bool
+            \bool_gset_false:N \g_@@_theorem_head_end_bool
+          }
+      }
+    % A source space after a period before a digit is still a decimal point,
+    % not sentence spacing; discard that source space and keep the decimal
+    % intact.  Commas, colons, and semicolons retain the fixed gap before digits.
+    \tl_const:Nx \c_@@_boundary_digit_tl
+      { \xeCJK_get_inter_class_toks:nn { Boundary } { FduDigit } }
+    \xeCJK_inter_class_toks:nnn { Boundary } { FduDigit }
+      {
+        \bool_if:NTF \g_@@_ascii_punctuation_spacing_bool
+          {
+            \bool_if:NTF \g_@@_period_space_bool
+              {
+                \bool_if:NTF \g_@@_theorem_head_end_bool
+                  { \bool_gset_false:N \g_@@_theorem_head_end_bool }
+                  { \unskip }
+                % A macro such as \ref may put a Boundary between the decimal
+                % point and its digit.  Do not let xeCJK's native punctuation
+                % glue reintroduce a space after the source whitespace is removed.
+              }
+              {
+                \bool_if:NT \g_@@_half_right_space_bool
+                  {
+                    \@@_boundary_punctuation_glue:n { FduDigit }
+                  }
+                \tl_use:N \c_@@_boundary_digit_tl
+              }
+          }
+          { \tl_use:N \c_@@_boundary_digit_tl }
+        \bool_gset_false:N \g_@@_half_right_space_bool
+        \bool_gset_false:N \g_@@_period_space_bool
+        \bool_gset_false:N \g_@@_theorem_head_end_bool
+      }
+    \AtBeginDocument
+      {
+        \everymath\expandafter
+          {
+            \the\everymath
+            \bool_if:NT \g_@@_ascii_punctuation_spacing_bool
+              {
+                % A macro or brace can hide the math shift from the
+                % punctuation transition. Insert the pending gap here too.
+                \bool_lazy_or:nnT
+                  { \bool_if_p:N \g_@@_half_right_space_bool }
+                  { \bool_if_p:N \g_@@_period_space_bool }
+                  { \@@_punctuation_before_math: }
+              }
+            \bool_gset_false:N \g_@@_half_right_space_bool
+            \bool_gset_false:N \g_@@_period_space_bool
+            \bool_gset_false:N \g_@@_theorem_head_end_bool
+          }
+        \everydisplay\expandafter
+          {
+            \the\everydisplay
+            \bool_gset_false:N \g_@@_half_right_space_bool
+            \bool_gset_false:N \g_@@_period_space_bool
+            \bool_gset_false:N \g_@@_theorem_head_end_bool
+          }
+      }
+    % Theorem labels are typeset in a separate box.  Suppress the custom
+    % punctuation gap at the box's left edge so that a preceding sentence
+    % period cannot indent the theorem name.
+    \pretocmd { \deferred@thm@head }
+      {
+        \bool_gset_false:N \g_@@_theorem_head_end_bool
+        \bool_gset_true:N \g_@@_theorem_head_bool
+      }
+      { }
+      { \bool_gset_false:N \g_@@_theorem_head_bool }
+    \apptocmd { \deferred@thm@head }
+      {
+        \bool_gset_false:N \g_@@_theorem_head_bool
+        \bool_gset_true:N \g_@@_theorem_head_end_bool
+      }
+      { }
+      { \bool_gset_false:N \g_@@_theorem_head_bool }
+  }
+\cs_new_protected:Npn \@@_use_native_punctuation:
+  {
+    \sys_if_engine_xetex:T
+      {
+        \@@_clear_punctuation_state:
+        \bool_set_false:N \g_@@_ascii_punctuation_spacing_bool
+        \xeCJK_set_char_class:nnn { "2C } { "2C }
+          { \xeCJK_class_num:n { HalfRight } }
+        \xeCJK_set_char_class:nnn { "2E } { "2E }
+          { \xeCJK_class_num:n { HalfRight } }
+        \xeCJK_set_char_class:nnn { "3A } { "3B }
+          { \xeCJK_class_num:n { HalfRight } }
+        \xeCJK_set_char_class:nnn { "30 } { "39 }
+          { \xeCJK_class_num:n { Default } }
+      }
+  }
+\@@_use_native_punctuation:
+%</class>
+%    \end{macrocode}
+%
 % \changes{v0.8}{2021/09/16}{只检查 \cls{ctexbook} 和 \pkg{xeCJK} 的版本。}
 %
 % \begin{macro}{\@@_check_package:nnn,\@@_check_class:nnn}
@@ -3765,12 +4323,43 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 % |font-size| 不是文档类选项，不能传给 \cls{ctexbook} 文档类，因此
 % 需要手动引入 |.clo| 文件。
 %    \begin{macrocode}
+\@@_msg_new:nn { ascii-punctuation-not-available }
+  { ASCII~punctuation~spacing~requires~the~Chinese~class~and~XeLaTeX. }
 \keys_define:nn { fdu / style }
   {
     font-size .choice:,
     font-size .value_required:n = true,
     font-size / -4 .code:n = { },
     font-size /  5 .code:n = { \ctex_file_input:n { ctex-c5size.clo } },
+    ascii-punctuation-spacing .choice:,
+    ascii-punctuation-spacing .default:n = true,
+    ascii-punctuation-spacing / false .code:n =
+      {
+%<class>        \@@_use_native_punctuation:
+      },
+    ascii-punctuation-spacing / true .code:n =
+      {
+%<*class>
+        \sys_if_engine_xetex:TF
+          {
+            \@@_clear_punctuation_state:
+            \bool_set_true:N \g_@@_ascii_punctuation_spacing_bool
+            \xeCJK_set_char_class:nnn { "2C } { "2C }
+              { \xeCJK_class_num:n { FduComma } }
+            \xeCJK_set_char_class:nnn { "2E } { "2E }
+              { \xeCJK_class_num:n { FduPeriod } }
+            \xeCJK_set_char_class:nnn { "3A } { "3A }
+              { \xeCJK_class_num:n { FduColon } }
+            \xeCJK_set_char_class:nnn { "3B } { "3B }
+              { \xeCJK_class_num:n { FduSemicolon } }
+            \xeCJK_set_char_class:nnn { "30 } { "39 }
+              { \xeCJK_class_num:n { FduDigit } }
+          }
+          { \@@_warning:n { ascii-punctuation-not-available } }
+%</class>
+%<class-en>        \@@_warning:n { ascii-punctuation-not-available }
+      },
+
 %<class-en>  }
 %    \end{macrocode}
 % \end{macro}
@@ -5492,12 +6081,15 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %<class-en>  { \@@_abstract_en_begin: } { \@@_abstract_en_end:   }
 %<*class>
 \NewDocumentEnvironment { abstract* } { }
-  { \@@_abstract_en_begin: } { \@@_abstract_en_end:   }
+  { \@@_use_native_punctuation: \@@_abstract_en_begin: } { \@@_abstract_en_end: \par }
 %</class>
 \NewDocumentEnvironment { abstract-zh } { }
   { \@@_abstract_begin: } { \@@_abstract_end: }
 \NewDocumentEnvironment { abstract-en } { }
-  { \@@_abstract_en_begin: } { \@@_abstract_en_end: }
+  {
+%<class>    \@@_use_native_punctuation:
+    \@@_abstract_en_begin:
+  } { \@@_abstract_en_end: \par }
 %    \end{macrocode}
 % \end{environment}
 % \end{environment}
@@ -5838,6 +6430,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
         \@@_biblatex_pre_setup:
         \RequirePackage { biblatex }
         \@@_biblatex_post_setup:
+%<class>        \AtBeginBibliography{\@@_use_native_punctuation:}
       }
   }
 %    \end{macrocode}
@@ -5851,6 +6444,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 % \begin{macro}{\@@_bibtex_setup:,\parencite,\printbibliography}
 % \BibTeX{} 相关设置。
 %    \begin{macrocode}
+%<class>\AddToHook{env/thebibliography/begin}{\@@_use_native_punctuation:}
 \cs_new_protected:Npn \@@_bibtex_setup:
   {
 %    \end{macrocode}
@@ -6158,6 +6752,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
     \pdfstringdefDisableCommands
       {
         \cs_set_eq:NN \fdu@kai \prg_do_nothing:
+        \cs_set_eq:NN \fduabbr \use:n
         \cs_set_eq:NN \quad    \c_space_tl
         \cs_set_eq:NN \qquad   \c_space_tl
       }

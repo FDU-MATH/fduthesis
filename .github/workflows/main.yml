@@ -46,6 +46,10 @@ jobs:
       run: |
         ${{ env.SET_PATH }}
         python scripts/check-font-and-toc.py
+    - name: Test optional punctuation spacing
+      run: |
+        ${{ env.SET_PATH }}
+        python scripts/check-punctuation-spacing.py
     - name: Check fduthesis
       run: |
         ${{ env.SET_PATH }}
@@ -91,6 +95,10 @@ jobs:
       run: |
         ${{ env.SET_PATH }}
         python scripts/check-font-and-toc.py
+    - name: Test optional punctuation spacing
+      run: |
+        ${{ env.SET_PATH }}
+        python scripts/check-punctuation-spacing.py
     - name: Check fduthesis
       run: |
         ${{ env.SET_PATH }}
@@ -139,6 +147,10 @@ jobs:
       run: |
         ${{ env.SET_PATH }}
         python scripts/check-font-and-toc.py
+    - name: Test optional punctuation spacing
+      run: |
+        ${{ env.SET_PATH }}
+        python scripts/check-punctuation-spacing.py
     - name: Check fduthesis
       run: |
         ${{ env.SET_PATH }}
