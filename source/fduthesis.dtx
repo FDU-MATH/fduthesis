@@ -1556,6 +1556,11 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %^^A! \end{function}
 %^^A!
 %
+% \begin{function}{info/supervisor-title,info/program-note}
+% 导师职称可单独录入，也可以沿用原来的 supervisor 字段。
+% 研究生封面需要时，可填写同等学力人员或英文项目；默认为空。
+% \end{function}
+%
 % \begin{function}{info/department}
 %   \begin{fdusyntax}[emph={[1]department}]
 %     department = (*\marg{名称}*)
@@ -2783,6 +2788,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %    \begin{macrocode}
 \box_new:N   \l_@@_tmpa_box
 \clist_new:N \l_@@_tmpa_clist
+\clist_new:N \l_@@_tmpb_clist
 \dim_new:N   \l_@@_tmpa_dim
 \skip_new:N  \l_@@_tmpa_skip
 \tl_new:N    \l_@@_tmpa_tl
@@ -4458,7 +4464,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 \clist_map_inline:nn
   {
     title, date, author, supervisor, department, major, student_id,
-    school_id, clc, jel
+    school_id, clc, jel, supervisor_title, program_note
   }
   { \tl_new:c { l_@@_info_ #1 _tl } }
 \clist_new:N \l_@@_info_instructors_clist
@@ -4561,6 +4567,8 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 % 导师姓名。
 %    \begin{macrocode}
     supervisor  .tl_set:N    = \l_@@_info_supervisor_tl,
+    supervisor-title .tl_set:N = \l_@@_info_supervisor_title_tl,
+    program-note .tl_set:N = \l_@@_info_program_note_tl,
 %   supervisor* .tl_set:N    = \l_@@_info_supervisor_en_tl,
 %    \end{macrocode}
 % \end{macro}
@@ -4768,6 +4776,30 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 % \changes{v0.5}{2017/09/19}{使用 \pkg{expl3} 以及内部函数改写
 %   封面，减少对 \LaTeXe{} 的依赖。}
 %
+% \begin{macro}{\@@_cover_header:}
+% 研究生封面左侧为中图分类号，右侧为学校代码及可选密级。
+%    \begin{macrocode}
+\cs_new_protected:Npn \@@_cover_header:
+  {
+    \tl_if_eq:NnTF \g_@@_thesis_type_tl { bachelor }
+      { \@@_cover_id: }
+      {
+        \hbox_to_wd:nn { \textwidth }
+          {
+            \tl_if_empty:NF \l_@@_info_clc_tl
+              {
+                \c_@@_name_clc_tl \c_@@_fwid_colon_tl
+                \l_@@_info_clc_tl
+              }
+            \hfil \@@_cover_id:
+          }
+        \tl_if_blank:VF \l_@@_info_program_note_tl
+          { \par \hfill \l_@@_info_program_note_tl \hfill \null }
+      }
+  }
+%    \end{macrocode}
+% \end{macro}
+%
 % \begin{macro}{\@@_cover_id:,\@@_cover_id_tabular:n,\@@_cover_id_aux:n}
 % 右上角的密级、学校代码和学号。
 % \changes{v0.9a}{2023/05/21}{封面密级、学校代码和学号改用表格实现。}
@@ -4782,8 +4814,9 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
   {
     \exp_args:Nnx \begin{tabular} { \c_@@_cover_id_align_tl }
       #1
-      \@@_cover_id_aux:n { school_id  } \\
-      \@@_cover_id_aux:n { student_id }
+      \@@_cover_id_aux:n { school_id }
+      \tl_if_eq:NnT \g_@@_thesis_type_tl { bachelor }
+        { \\ \@@_cover_id_aux:n { student_id } }
     \end{tabular}
   }
 \cs_new:Npn \@@_cover_id_aux:n #1
@@ -4893,14 +4926,22 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 % 将信息栏的每一行存入 |clist| 变量中。
 %    \begin{macrocode}
       \clist_clear:N \l_@@_tmpa_clist
-      \clist_map_inline:nn { department, major, author, supervisor, date }
+      \tl_if_eq:NnTF \g_@@_thesis_type_tl { bachelor }
+        { \clist_set:Nn \l_@@_tmpb_clist { department, major, author, supervisor, date } }
+        { \clist_set:Nn \l_@@_tmpb_clist { author, student_id, supervisor, major, department, date } }
+      \clist_map_inline:Nn \l_@@_tmpb_clist
         {
           \clist_put_right:Nn \l_@@_tmpa_clist
             {
               \exp_args:Nx \@@_cover_info_left:n
-                { \tl_use:c { c_@@_name_ ##1 _tl } }
+                { \@@_cover_info_label:n {##1} }
               &
               \tl_use:c { l_@@_info_ ##1 _tl }
+              \str_if_eq:nnT {##1} { supervisor }
+                {
+                  \tl_if_blank:VF \l_@@_info_supervisor_title_tl
+                    { \quad \l_@@_info_supervisor_title_tl }
+                }
             }
         }
 %    \end{macrocode}
@@ -4923,14 +4964,41 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
 %    \end{macrocode}
 % \end{variable}
 %
+% \begin{macro}{\@@_cover_info_label:n}
+% 研究生使用 2026 年规范附件一的信息栏名称。
+%    \begin{macrocode}
+\cs_new:Npn \@@_cover_info_label:n #1
+  {
+    \str_if_eq:VnTF \g_@@_thesis_type_tl { bachelor }
+      { \tl_use:c { c_@@_name_ #1 _tl } }
+      {
+        \str_case:nnF {#1}
+          {
+            { author }     { 学生姓名 }
+            { student_id } { 学号 }
+            { supervisor } { 导师姓名、职称 }
+            { major }      { 学科专业 }
+            { department } { 培养单位 }
+            { date }       { 论文提交日期 }
+          }
+          { \tl_use:c { c_@@_name_ #1 _tl } }
+      }
+  }
+%    \end{macrocode}
+% \end{macro}
+%
 % \begin{macro}{\@@_cover_info_left:n}
 % 信息栏左侧字段。
 %    \begin{macrocode}
 \cs_new_protected:Npn \@@_cover_info_left:n #1
   {
-    \tl_if_eq:NnTF \l_@@_info_degree_type_tl { professional }
-      { \@@_spread_box:nn { 9 em } {#1} }
-      { \@@_spread_box:nn { 6 em } {#1} }
+    \tl_if_eq:NnTF \g_@@_thesis_type_tl { bachelor }
+      {
+        \tl_if_eq:NnTF \l_@@_info_degree_type_tl { professional }
+          { \@@_spread_box:nn { 9 em } {#1} }
+          { \@@_spread_box:nn { 6 em } {#1} }
+      }
+      { \@@_spread_box:nn { 7 em } {#1} }
   }
 %    \end{macrocode}
 % \end{macro}
@@ -5191,7 +5259,7 @@ Copyright (C) 2017&ndash;2024 by Xiangdong Zeng <xdzeng96@gmail.com>.
   {
 %<class-en>    format                 = \@@_line_spread:N \c_@@_line_spread_fp,
     bottom-skip            = 0 pt plus 1.5 fill,
-    id       / content     = \@@_cover_id:,
+    id       / content     = \@@_cover_header:,
     logo     / content     = \@@_cover_logo:,
     type     / content     = \@@_cover_type:,
     degree   / content     = \@@_cover_degree:,
